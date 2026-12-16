@@ -1,7 +1,7 @@
 ---
 title: Git多用户配置
 date: 2021-05-08 22:36:41
-updated: 2022-08-10 11:18:00
+updated: 2026-12-16 18:45:00
 tags:
   - linux
   - git
@@ -81,3 +81,34 @@ Git的2.13.0之后的版本包含了一个新的功能,`includeIf`配置可以�
 其他路径下的配置优先级为`项目配置>用户配置>系统配置`
 
 #### **注意**:公司项目只能克隆到`~/git/gitlab/`路径下
+
+### 按远程仓库地址配置
+
+按目录配置虽然方便，但一旦项目克隆到了其他路径，或者使用 `git worktree` 在 `/tmp` 等临时目录下创建工作树，`gitdir:` 就会失效并退回默认个人账号。
+
+Git 2.36.0 及以上版本支持通过 `hasconfig:remote.*.url` 按远程仓库地址匹配配置文件，可以彻底避免路径依赖：
+
+- 在 `~/.gitconfig` 中同时保留目录匹配并补充远程仓库地址匹配（覆盖 HTTPS 与 SSH 两种协议）：
+
+  ```ini
+  [user]
+      name = sowevo
+      email = user@sowevo.com
+  [includeIf "gitdir:~/git/gitlab/"]
+      path = .gitconfig-work
+  [includeIf "hasconfig:remote.*.url:https://gitlab.example.com/**"]
+      path = .gitconfig-work
+  [includeIf "hasconfig:remote.*.url:git@gitlab.example.com:**"]
+      path = .gitconfig-work
+  ```
+
+由于 `git worktree` 会共享主仓库 `.git/config` 中的 `remote.*.url`，无论项目或临时工作树位于哪个目录，只要仓库远端指向公司 GitLab，都会自动命中 `.gitconfig-work`。
+
+- 验证配置是否命中及来源文件：
+
+  ```shell
+  $ git config --show-origin --get user.name
+  $ git config --show-origin --get user.email
+  ```
+
+#### **注意**: 该条件需要 Git 版本 `>= 2.36.0`，且本地仓库已配置对应的 `remote` 地址
