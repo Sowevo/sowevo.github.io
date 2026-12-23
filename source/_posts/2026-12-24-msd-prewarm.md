@@ -1,5 +1,5 @@
 ---
-title: 北京联通 IPTV 换台慢？给 msd_lite 写了个邻频预热外挂，顺手打了个带 LuCI 的 ipk
+title: 北京联通 IPTV 换台慢，用 msd_lite 邻频预热提速
 date: 2026-12-24 01:07:00
 categories:
   - 折腾
