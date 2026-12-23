@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2">
+<meta name="theme-color" content="#222">
+<meta name="generator" content="Hexo 7.3.0">
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32.ico">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16.ico">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+  <meta http-equiv="Cache-Control" content="no-transform">
+  <meta http-equiv="Cache-Control" content="no-siteapp">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+<link rel="stylesheet" href="//cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@5/css/all.min.css">
+
+<script id="hexo-configurations">
+    var NexT = window.NexT || {};
+    var CONFIG = {"hostname":"sowevo.com","root":"/","scheme":"Mist","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":false,"show_result":false,"style":null},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":true,"pangu":true,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":false,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}}};
+  </script>
+
+  <meta name="description" content="上一篇折腾完 msd_lite 之后，家里电视上的 IPTV 算是能稳定看了。不过在电视上看了一两天，总觉得换台还是有点慢，切一下大概得顿个一两秒。 一开始我还以为是播放器配置没调好，在播放器里折腾了各种参数，结果体感还是差不多。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="北京联通 IPTV 换台慢，用 msd_lite 邻频预热提速">
+<meta property="og:url" content="https://sowevo.com/2026-12-24-msd-prewarm/index.html">
+<meta property="og:site_name" content="我的博客">
+<meta property="og:description" content="上一篇折腾完 msd_lite 之后，家里电视上的 IPTV 算是能稳定看了。不过在电视上看了一两天，总觉得换台还是有点慢，切一下大概得顿个一两秒。 一开始我还以为是播放器配置没调好，在播放器里折腾了各种参数，结果体感还是差不多。">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-23T17:07:00.000Z">
+<meta property="article:modified_time" content="2026-12-23T18:31:07.997Z">
+<meta property="article:author" content="Sowevo">
+<meta property="article:tag" content="网络">
+<meta property="article:tag" content="IPTV">
+<meta property="article:tag" content="msd_lite">
+<meta property="article:tag" content="OpenWrt">
+<meta property="article:tag" content="Go">
+<meta name="twitter:card" content="summary">
+
+<link rel="canonical" href="https://sowevo.com/2026-12-24-msd-prewarm/">
+
+
+<script id="page-configurations">
+  // https://hexo.io/docs/variables.html
+  CONFIG.page = {
+    sidebar: "",
+    isHome : false,
+    isPost : true,
+    lang   : 'zh-CN'
+  };
+</script>
+
+  <title>北京联通 IPTV 换台慢，用 msd_lite 邻频预热提速 | 我的博客</title>
+  
+
+
+
+
+
+
+  <noscript>
+  <style>
+  .use-motion .brand,
+  .use-motion .menu-item,
+  .sidebar-inner,
+  .use-motion .post-block,
+  .use-motion .pagination,
+  .use-motion .comments,
+  .use-motion .post-header,
+  .use-motion .post-body,
+  .use-motion .collection-header { opacity: initial; }
+
+  .use-motion .site-title,
+  .use-motion .site-subtitle {
+    opacity: initial;
+    top: initial;
+  }
+
+  .use-motion .logo-line-before i { left: initial; }
+  .use-motion .logo-line-after i { right: initial; }
+  </style>
+</noscript>
+
+<link rel="alternate" href="/atom.xml" title="我的博客" type="application/atom+xml">
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="container use-motion">
+    <div class="headband"></div>
+
+    <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏">
+      <span class="toggle-line toggle-line-first"></span>
+      <span class="toggle-line toggle-line-middle"></span>
+      <span class="toggle-line toggle-line-last"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <span class="logo-line-before"><i></i></span>
+      <h1 class="site-title">我的博客</h1>
+      <span class="logo-line-after"><i></i></span>
+    </a>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger">
+    </div>
+  </div>
+</div>
+
+
+
+
+<nav class="site-nav">
+  <ul id="menu" class="main-menu menu">
+        <li class="menu-item menu-item-home">
+
+    <a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a>
+
+  </li>
+        <li class="menu-item menu-item-archives">
+
+    <a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a>
+
+  </li>
+        <li class="menu-item menu-item-tags">
+
+    <a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>标签</a>
+
+  </li>
+        <li class="menu-item menu-item-categories">
+
+    <a href="/categories/" rel="section"><i class="fa fa-th fa-fw"></i>分类</a>
+
+  </li>
+  </ul>
+</nav>
+
+
+
+
+</div>
+    </header>
+
+    
+  <div class="back-to-top">
+    <i class="fa fa-arrow-up"></i>
+    <span>0%</span>
+  </div>
+  <div class="reading-progress-bar"></div>
+
+
+    <main class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          
+
+          <div class="content post posts-expand">
+            
+
+    
+  
+  
+  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://sowevo.com/2026-12-24-msd-prewarm/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="https://up.sowevo.com/avatar.jpeg">
+      <meta itemprop="name" content="Sowevo">
+      <meta itemprop="description" content="">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="我的博客">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          北京联通 IPTV 换台慢，用 msd_lite 邻频预热提速<a href="https://github.com/Sowevo/sowevo.github.io/tree/hexo/source/_posts/2026-12-24-msd-prewarm.md" class="post-edit-link" title="编辑" rel="noopener" target="_blank"><i class="fa fa-pencil-alt"></i></a>
+        </h1>
+
+        <div class="post-meta">
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-calendar"></i>
+              </span>
+              <span class="post-meta-item-text">发表于</span>
+              
+
+              <time title="创建时间：2026-12-24 01:07:00 / 修改时间：02:31:07" itemprop="dateCreated datePublished" datetime="2026-12-24T01:07:00+08:00">2026-12-24</time>
+            </span>
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-folder"></i>
+              </span>
+              <span class="post-meta-item-text">分类于</span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+                  <a href="/categories/%E6%8A%98%E8%85%BE/" itemprop="url" rel="index"><span itemprop="name">折腾</span></a>
+                </span>
+            </span>
+
+          
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+        <p><a href="/2026-12-21-beijing-unicom-iptv/">上一篇</a>折腾完 <code>msd_lite</code> 之后，家里电视上的 IPTV 算是能稳定看了。不过在电视上看了一两天，总觉得换台还是有点慢，切一下大概得顿个一两秒。</p>
+<p>一开始我还以为是播放器配置没调好，在播放器里折腾了各种参数，结果体感还是差不多。</p>
+<span id="more"></span>
+
+<p>既然调播放器没用，那就只能一层层拆开量一量，看看时间到底耗在哪儿了。</p>
+<h2 id="先看看慢在哪儿"><a href="#先看看慢在哪儿" class="headerlink" title="先看看慢在哪儿"></a>先看看慢在哪儿</h2><p>在电脑上拿脚本模拟了一下 0ms 间隔连切 8 个北京联通真实频道，只看 HTTP 首包时间（TTFB）：</p>
+<table>
+<thead>
+<tr>
+<th align="left">频道</th>
+<th align="center">码率</th>
+<th align="center">HTTP 状态</th>
+<th align="center">首包时间 (TTFB)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">北京卫视 4K</td>
+<td align="center">~36.7 Mbps</td>
+<td align="center">200</td>
+<td align="center">110 ms</td>
+</tr>
+<tr>
+<td align="left">BRTV 新闻</td>
+<td align="center">~7.3 Mbps</td>
+<td align="center">200</td>
+<td align="center">117 ms</td>
+</tr>
+<tr>
+<td align="left">BRTV 影视</td>
+<td align="center">~7.3 Mbps</td>
+<td align="center">200</td>
+<td align="center">119 ms</td>
+</tr>
+<tr>
+<td align="left">CCTV-1</td>
+<td align="center">~8.1 Mbps</td>
+<td align="center">200</td>
+<td align="center">105 ms</td>
+</tr>
+<tr>
+<td align="left">已有设备在看的台</td>
+<td align="center">~11 Mbps</td>
+<td align="center">200</td>
+<td align="center">24 ~ 52 ms</td>
+</tr>
+</tbody></table>
+<p>8 次无间隔连切，0 次 503、0 次超时，软路由的 CPU 占用只有 0.04%。说明路由器转发和光猫加组都很利索，<strong>网络这一段一共也就 0.1 秒</strong>。</p>
+<p>那剩下的一秒多耗在哪儿？用 <code>ffprobe</code> 看了一眼关键帧（GOP）间隔就明白了：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">CCTV-1  | 6 keyframes in ~6s | GOP=[1.0, 1.0, 1.0, 1.0, 1.0]</span><br><span class="line">BRTV-4K | 7 keyframes in ~6s | GOP=[0.98, 0.98, 0.36, 0.62, 0.98, 0.98]</span><br></pre></td></tr></table></figure>
+
+<p>北京联通的组播源非常规整，<strong>固定 1.0 秒才发一个关键帧</strong>。纯组播冷切时，你大概率正好插在两个关键帧中间，播放器什么也干不了，平均得白等 0.5 秒（最坏 1.0 秒）才能解码出第一帧。再加上播放器自身的格式探测和硬解管线初始化，1~2 秒几乎就是纯组播方案的物理上限。</p>
+<p>顺便查了一圈运营商机顶盒常用的 FCC（Fast Channel Change，快速换台）。上海、浙江电信机顶盒切台瞬间能向 FCC 服务器单播要一帧突发关键帧，做到 0.2 秒秒切；但翻了 <a href="https://github.com/islercn/BeiJing-Unicom-IPTV-List/issues/18">BeiJing-Unicom-IPTV-List #18</a> 的机顶盒抓包实测和 <a href="https://github.com/stackia/rtp2httpd/issues/5">rtp2httpd #5</a> 的各地区 FCC 收集贴，<strong>北京联通平台压根没开 FCC</strong>，这条路走不通。</p>
+<h2 id="换个思路：用-msd-lite-模拟“本地-FCC”"><a href="#换个思路：用-msd-lite-模拟“本地-FCC”" class="headerlink" title="换个思路：用 msd_lite 模拟“本地 FCC”"></a>换个思路：用 msd_lite 模拟“本地 FCC”</h2><p>没条件蹭运营商的 FCC，但上面的表格里其实藏着一个现成的突破口：</p>
+<blockquote>
+<p><strong>已经有设备在看的台，首包只有 24 ~ 52 ms。</strong></p>
+</blockquote>
+<p>原因很简单：<code>msd_lite</code> 自带 <code>precache</code> 环形缓冲。只要某个频道在路由器上已经拉起来了，新客户端连进来时，<code>msd_lite</code> 会直接把内存里缓存的最近一段数据瞬间吐出来，播放器不用干等下一个关键帧。</p>
+<p>那只要搞清楚一件事就行：<strong>我这条宽带，同时能拉几路组播不丢包？</strong></p>
+<p>直接拿脚本在路由器和电脑之间压测了一波并发路数：</p>
+<table>
+<thead>
+<tr>
+<th align="center">并发路数</th>
+<th align="center">成功 &#x2F; 总数</th>
+<th align="center">总下行码率</th>
+<th align="center">平均 TTFB</th>
+<th align="center">失败数</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="center">4 路</td>
+<td align="center">4 &#x2F; 4</td>
+<td align="center">65.8 Mbps</td>
+<td align="center">197 ms</td>
+<td align="center">0</td>
+</tr>
+<tr>
+<td align="center">8 路</td>
+<td align="center">8 &#x2F; 8</td>
+<td align="center">96.6 Mbps</td>
+<td align="center">119 ms</td>
+<td align="center">0</td>
+</tr>
+<tr>
+<td align="center">12 路</td>
+<td align="center">12 &#x2F; 12</td>
+<td align="center">130.6 Mbps</td>
+<td align="center">124 ms</td>
+<td align="center">0</td>
+</tr>
+<tr>
+<td align="center">16 路</td>
+<td align="center">16 &#x2F; 16</td>
+<td align="center">168.0 Mbps</td>
+<td align="center">189 ms</td>
+<td align="center">0</td>
+</tr>
+<tr>
+<td align="center">20 路</td>
+<td align="center">20 &#x2F; 20</td>
+<td align="center">201.1 Mbps</td>
+<td align="center">153 ms</td>
+<td align="center">0</td>
+</tr>
+</tbody></table>
+<p>20 路同时拉流一个都没掉，16 路时软路由的 CPU 总占用才 0.81%，余量非常充裕。</p>
+<p>为了先验证手感，我把 <code>msd_lite</code> 的 <code>precache_size</code> 从默认的 <code>512</code> 临时调到 <code>2048</code>（1080p 大约 8 Mbps，2 MB 刚好够装 2 秒、稳含至少 1 个关键帧），然后后台用 <code>curl</code> 把前 10 个频道挂住 2 分钟。拿遥控器切了一圈——<strong>效果立竿见影，1080p 基本都能压到 1 秒以内了。</strong></p>
+<h2 id="写个外挂：msd-prewarm"><a href="#写个外挂：msd-prewarm" class="headerlink" title="写个外挂：msd-prewarm"></a>写个外挂：msd-prewarm</h2><p>既然 <code>msd_lite</code> 本身就能当缓存用，那就没必要重写一个转发器，给它配个轻量外挂就够了。我用纯 Go 标准库写了一个不到 6 MB 的伴侣程序，扔到了 GitHub 上：</p>
+<ul>
+<li><strong>项目地址</strong>：<a href="https://github.com/Sowevo/msd-prewarm">https://github.com/Sowevo/msd-prewarm</a></li>
+</ul>
+<p>整个逻辑很克制：</p>
+<ol>
+<li><strong>实时盯日志</strong>：把 <code>msd_lite</code> 的日志级别调到「信息」(Info &#x2F; 6)，程序直接 <code>logread -f</code> 监听客户端连接事件。</li>
+<li><strong>按 M3U 确定邻频顺序</strong>：<code>msd_lite</code> 日志里只有当前播放的组播地址，并不知道你按「上一台 &#x2F; 下一台」会切到哪儿。所以需要给 <code>msd-prewarm</code> 配一份<strong>频道顺序和播放器一致</strong>的 M3U 地址（支持在线链接或本地文件），程序据此定位当前频道，推算出前后相邻的台。</li>
+<li><strong>防自激循环</strong>：严格按客户端 IP 过滤，忽略路由器本机发起的预热连接，只响应电视&#x2F;盒子等真实设备的切台。</li>
+<li><strong>逛台才预热</strong>（<code>on_switch</code>）：平时打开第一个台不预热；一旦发生换台，说明开始拿遥控器找节目了，立刻按 M3U 顺序在后台预拉前后各 2 个台。如果停在某个台超过 30 秒不再换台，自动把后台预热流全部停掉，稳态看节目时 0 额外占用；所有设备断开 60 秒后清空历史。</li>
+</ol>
+<blockquote>
+<p><strong>注意</strong>：</p>
+<ol>
+<li>提供的 M3U 列表，<strong>频道顺序必须和播放器里保持一致</strong>（URL 前缀可以不同，但顺序对不上就会预热错台）。</li>
+<li>目前只支持配合 <code>msd_lite</code> 使用，暂不支持 <code>udpxy</code>。</li>
+</ol>
+</blockquote>
+<h2 id="顺手把-4K-也拉进快车道"><a href="#顺手把-4K-也拉进快车道" class="headerlink" title="顺手把 4K 也拉进快车道"></a>顺手把 4K 也拉进快车道</h2><p>跑起来之后试了一下，1080p 频道确实都在 1 秒内出画了，但切到 4K 频道还是偏慢。</p>
+<p>算了笔账立刻明白问题在哪：<code>precache_size = 2048</code>（2 MB）对 8 Mbps 的 1080p 够存 2 秒，可 4K 频道码率高达 <strong>37 Mbps</strong>（约 4.6 MB&#x2F;s），2 MB 缓存只装得下 <strong>0.43 秒</strong>，有一半概率里面根本没有完整关键帧。</p>
+<p>把 <code>msd_lite</code> 的缓冲区再放大一档：</p>
+<figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">uci <span class="built_in">set</span> msd_lite.@instance[0].loglevel=<span class="string">&#x27;6&#x27;</span></span><br><span class="line">uci <span class="built_in">set</span> msd_lite.@instance[0].ring_buffer_size=<span class="string">&#x27;8192&#x27;</span></span><br><span class="line">uci <span class="built_in">set</span> msd_lite.@instance[0].precache_size=<span class="string">&#x27;5120&#x27;</span></span><br><span class="line">uci commit msd_lite</span><br><span class="line">/etc/init.d/msd_lite restart</span><br></pre></td></tr></table></figure>
+
+<p>5 MB 缓存大概能兜住 1.1 秒的 4K 流，改完再切 4K 频道也明显快了一截。</p>
+<p>（上面 <code>2048</code> &#x2F; <code>5120</code> 这组数值<strong>仅针对北京联通 1 秒一个关键帧、1080p ~8 Mbps、4K ~37 Mbps 的实测情况</strong>；其他地区可以按 <code>码率(Mbps) × GOP间隔(秒) × 125 KB</code> 适当留余量估算。）</p>
+<h2 id="打了个带-LuCI-界面的-ipk"><a href="#打了个带-LuCI-界面的-ipk" class="headerlink" title="打了个带 LuCI 界面的 .ipk"></a>打了个带 LuCI 界面的 <code>.ipk</code></h2><p>既然放上了 GitHub，干脆把主程序、<code>procd</code> 服务脚本和 LuCI 网页配置界面全打进了同一个 <code>.ipk</code> 里，还配了个 GitHub Actions 自动发版：</p>
+<ul>
+<li><strong>Release 下载</strong>：<a href="https://github.com/Sowevo/msd-prewarm/releases/tag/v0.1.0">https://github.com/Sowevo/msd-prewarm/releases/tag/v0.1.0</a></li>
+</ul>
+<p>装完之后在 iStoreOS &#x2F; OpenWrt 后台的 「<strong>服务 → 组播预热</strong>」就能直接改前后预热窗口大小、M3U 地址和各种超时时间。页面还会自动读取 <code>msd_lite</code> 的监听地址，并顺手帮你检查日志级别是不是已经设成「信息」(6)。</p>
+<h2 id="顺便一提：为什么机顶盒还是能更快"><a href="#顺便一提：为什么机顶盒还是能更快" class="headerlink" title="顺便一提：为什么机顶盒还是能更快"></a>顺便一提：为什么机顶盒还是能更快</h2><p>加上预热之后换台已经能压进 1 秒内，但和运营商机顶盒比还是差半截。除了部分省市有 FCC 之外，就算没有 FCC，机顶盒也有几个通用播放器很难做到的小优势：</p>
+<ul>
+<li><strong>几乎零探测</strong>：机顶盒面向固定广电流，不用像通用播放器那样每次切台都先花几百毫秒探测编码格式和轨道信息；</li>
+<li><strong>硬解管线复用 + 首帧直出</strong>：切台时只清缓冲、不销毁重建解码器，解出第一个关键帧立刻上屏，音频稍后再追齐；</li>
+<li><strong>静帧衔接</strong>：切台瞬间定格上一台最后一帧，中间不黑屏不转圈，体感上会利索很多。</li>
+</ul>
+<p>真想继续压到 0.2 ~ 0.3 秒，就得自己写一个缓存频道参数、复用硬解管线的专用播放器来配合预热了——对我来说现在已经够用，就不继续往下折腾了。</p>
+
+    </div>
+
+    
+    
+    
+        
+
+  <div class="followme">
+    <p>欢迎关注我的其它发布渠道</p>
+
+    <div class="social-list">
+
+        <div class="social-item">
+          <a target="_blank" class="social-link" href="/atom.xml">
+            <span class="icon">
+              <i class="fa fa-rss"></i>
+            </span>
+
+            <span class="label">RSS</span>
+          </a>
+        </div>
+    </div>
+  </div>
+
+
+      <footer class="post-footer">
+          <div class="post-tags">
+              <a href="/tags/%E7%BD%91%E7%BB%9C/" rel="tag"># 网络</a>
+              <a href="/tags/IPTV/" rel="tag"># IPTV</a>
+              <a href="/tags/msd-lite/" rel="tag"># msd_lite</a>
+              <a href="/tags/OpenWrt/" rel="tag"># OpenWrt</a>
+              <a href="/tags/Go/" rel="tag"># Go</a>
+          </div>
+
+        
+
+
+        
+    <div class="post-nav">
+      <div class="post-nav-item">
+    <a href="/2026-12-21-beijing-unicom-iptv/" rel="prev" title="北京联通沃方宽看 IPTV，除了 udpxy 还可以用 msd_lite">
+      <i class="fa fa-chevron-left"></i> 北京联通沃方宽看 IPTV，除了 udpxy 还可以用 msd_lite
+    </a></div>
+      <div class="post-nav-item"></div>
+    </div>
+      </footer>
+    
+  </article>
+  
+  
+  
+
+
+
+          </div>
+          
+
+<script>
+  window.addEventListener('tabs:register', () => {
+    let { activeClass } = CONFIG.comments;
+    if (CONFIG.comments.storage) {
+      activeClass = localStorage.getItem('comments_active') || activeClass;
+    }
+    if (activeClass) {
+      let activeTab = document.querySelector(`a[href="#comment-${activeClass}"]`);
+      if (activeTab) {
+        activeTab.click();
+      }
+    }
+  });
+  if (CONFIG.comments.storage) {
+    window.addEventListener('tabs:click', event => {
+      if (!event.target.matches('.tabs-comment .tab-content .tab-pane')) return;
+      let commentClass = event.target.classList[1];
+      localStorage.setItem('comments_active', commentClass);
+    });
+  }
+</script>
+
+        </div>
+          
+  
+  <div class="toggle sidebar-toggle">
+    <span class="toggle-line toggle-line-first"></span>
+    <span class="toggle-line toggle-line-middle"></span>
+    <span class="toggle-line toggle-line-last"></span>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sidebar-inner">
+
+      <ul class="sidebar-nav motion-element">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <!--noindex-->
+      <div class="post-toc-wrap sidebar-panel">
+          <div class="post-toc motion-element"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%85%88%E7%9C%8B%E7%9C%8B%E6%85%A2%E5%9C%A8%E5%93%AA%E5%84%BF"><span class="nav-number">1.</span> <span class="nav-text">先看看慢在哪儿</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%8D%A2%E4%B8%AA%E6%80%9D%E8%B7%AF%EF%BC%9A%E7%94%A8-msd-lite-%E6%A8%A1%E6%8B%9F%E2%80%9C%E6%9C%AC%E5%9C%B0-FCC%E2%80%9D"><span class="nav-number">2.</span> <span class="nav-text">换个思路：用 msd_lite 模拟“本地 FCC”</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%86%99%E4%B8%AA%E5%A4%96%E6%8C%82%EF%BC%9Amsd-prewarm"><span class="nav-number">3.</span> <span class="nav-text">写个外挂：msd-prewarm</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E9%A1%BA%E6%89%8B%E6%8A%8A-4K-%E4%B9%9F%E6%8B%89%E8%BF%9B%E5%BF%AB%E8%BD%A6%E9%81%93"><span class="nav-number">4.</span> <span class="nav-text">顺手把 4K 也拉进快车道</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%89%93%E4%BA%86%E4%B8%AA%E5%B8%A6-LuCI-%E7%95%8C%E9%9D%A2%E7%9A%84-ipk"><span class="nav-number">5.</span> <span class="nav-text">打了个带 LuCI 界面的 .ipk</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E9%A1%BA%E4%BE%BF%E4%B8%80%E6%8F%90%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E6%9C%BA%E9%A1%B6%E7%9B%92%E8%BF%98%E6%98%AF%E8%83%BD%E6%9B%B4%E5%BF%AB"><span class="nav-number">6.</span> <span class="nav-text">顺便一提：为什么机顶盒还是能更快</span></a></li></ol></div>
+      </div>
+      <!--/noindex-->
+
+      <div class="site-overview-wrap sidebar-panel">
+        <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="Sowevo"
+      src="https://up.sowevo.com/avatar.jpeg">
+  <p class="site-author-name" itemprop="name">Sowevo</p>
+  <div class="site-description" itemprop="description"></div>
+</div>
+<div class="site-state-wrap motion-element">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+          <a href="/archives/">
+        
+          <span class="site-state-item-count">33</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+            <a href="/categories/">
+          
+        <span class="site-state-item-count">3</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+            <a href="/tags/">
+          
+        <span class="site-state-item-count">25</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="links-of-author motion-element">
+      <span class="links-of-author-item">
+        <a href="https://github.com/Sowevo" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;Sowevo" rel="noopener" target="_blank"><i class="fab fa-github fa-fw"></i>GitHub</a>
+      </span>
+  </div>
+
+
+
+      </div>
+
+    </div>
+  </aside>
+  <div id="sidebar-dimmer"></div>
+
+
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        
+
+        
+  <div class="beian"><a href="https://beian.miit.gov.cn/" rel="noopener" target="_blank">不用备案了 </a>
+  </div>
+
+<div class="copyright">
+  
+  &copy; 2017 – 
+  <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-heart"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">Sowevo</span>
+</div>
+  <div class="powered-by">由 <a href="https://hexo.io/" class="theme-link" rel="noopener" target="_blank">Hexo</a> & <a href="https://mist.theme-next.org/" class="theme-link" rel="noopener" target="_blank">NexT.Mist</a> 强力驱动
+  </div>
+
+        
+
+
+
+
+
+
+
+
+      </div>
+    </footer>
+  </div>
+
+  
+  <script src="//cdn.jsdelivr.net/npm/animejs@3.1.0/lib/anime.min.js"></script>
+  <script src="//cdn.jsdelivr.net/npm/lozad@1/dist/lozad.min.js"></script>
+  <script src="//cdn.jsdelivr.net/npm/pangu@4/dist/browser/pangu.min.js"></script>
+  <script src="//cdn.jsdelivr.net/npm/velocity-animate@1/velocity.min.js"></script>
+  <script src="//cdn.jsdelivr.net/npm/velocity-animate@1/velocity.ui.min.js"></script>
+
+<script src="/js/utils.js"></script>
+
+<script src="/js/motion.js"></script>
+
+
+<script src="/js/schemes/muse.js"></script>
+
+
+<script src="/js/next-boot.js"></script>
+
+
+
+
+  
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script>
+if (document.querySelectorAll('pre.mermaid').length) {
+  NexT.utils.getScript('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js', () => {
+    mermaid.initialize({
+      theme    : 'default',
+      logLevel : 3,
+      flowchart: { curve     : 'linear' },
+      gantt    : { axisFormat: '%m/%d/%Y' },
+      sequence : { actorMargin: 50 }
+    });
+  }, window.mermaid);
+}
+</script>
+
+
+  
+
+  
+
+<!-- hexo injector body_end start --><style>#nl-hud-frame,#nl-badge-frame{display:none!important;}</style><div id="nl-hud-frame" hidden></div><script>
+document.addEventListener('DOMContentLoaded', function () {
+  var pres = document.querySelectorAll('pre.mermaid');
+  if (!pres.length) return;
+  var timer = setInterval(function () {
+    if (window.mermaid && typeof window.mermaid.run === 'function') {
+      clearInterval(timer);
+      if (!document.querySelector('pre.mermaid svg')) {
+        window.mermaid.run({ querySelector: 'pre.mermaid' });
+      }
+    }
+  }, 100);
+  setTimeout(function () { clearInterval(timer); }, 10000);
+});
+</script><!-- hexo injector body_end end --></body>
+</html>

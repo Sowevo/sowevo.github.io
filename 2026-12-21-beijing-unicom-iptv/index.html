@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2">
+<meta name="theme-color" content="#222">
+<meta name="generator" content="Hexo 7.3.0">
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32.ico">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16.ico">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+  <meta http-equiv="Cache-Control" content="no-transform">
+  <meta http-equiv="Cache-Control" content="no-siteapp">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+<link rel="stylesheet" href="//cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@5/css/all.min.css">
+
+<script id="hexo-configurations">
+    var NexT = window.NexT || {};
+    var CONFIG = {"hostname":"sowevo.com","root":"/","scheme":"Mist","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":false,"show_result":false,"style":null},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":true,"pangu":true,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":false,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}}};
+  </script>
+
+  <meta name="description" content="去年家里换了北京联通的沃方宽。之前用的 M3U 播放列表还留着，可换完宽带，软路由上的 IPTV 怎么也没配好。我一直以为沃方宽不支持 IPTV，就没再折腾。 这一放就是一年。 今天突然想起来，干脆在软路由上抓个包，看看联通的组播到底能不能收到。结果刚发出请求，二十几毫秒后，CCTV-1 的数据就来了。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="北京联通沃方宽看 IPTV，除了 udpxy 还可以用 msd_lite">
+<meta property="og:url" content="https://sowevo.com/2026-12-21-beijing-unicom-iptv/index.html">
+<meta property="og:site_name" content="我的博客">
+<meta property="og:description" content="去年家里换了北京联通的沃方宽。之前用的 M3U 播放列表还留着，可换完宽带，软路由上的 IPTV 怎么也没配好。我一直以为沃方宽不支持 IPTV，就没再折腾。 这一放就是一年。 今天突然想起来，干脆在软路由上抓个包，看看联通的组播到底能不能收到。结果刚发出请求，二十几毫秒后，CCTV-1 的数据就来了。">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-21T10:08:00.000Z">
+<meta property="article:modified_time" content="2026-12-21T10:36:29.000Z">
+<meta property="article:author" content="Sowevo">
+<meta property="article:tag" content="网络">
+<meta property="article:tag" content="IPTV">
+<meta property="article:tag" content="msd_lite">
+<meta property="article:tag" content="OpenWrt">
+<meta property="article:tag" content="udpxy">
+<meta name="twitter:card" content="summary">
+
+<link rel="canonical" href="https://sowevo.com/2026-12-21-beijing-unicom-iptv/">
+
+
+<script id="page-configurations">
+  // https://hexo.io/docs/variables.html
+  CONFIG.page = {
+    sidebar: "",
+    isHome : false,
+    isPost : true,
+    lang   : 'zh-CN'
+  };
+</script>
+
+  <title>北京联通沃方宽看 IPTV，除了 udpxy 还可以用 msd_lite | 我的博客</title>
+  
+
+
+
+
+
+
+  <noscript>
+  <style>
+  .use-motion .brand,
+  .use-motion .menu-item,
+  .sidebar-inner,
+  .use-motion .post-block,
+  .use-motion .pagination,
+  .use-motion .comments,
+  .use-motion .post-header,
+  .use-motion .post-body,
+  .use-motion .collection-header { opacity: initial; }
+
+  .use-motion .site-title,
+  .use-motion .site-subtitle {
+    opacity: initial;
+    top: initial;
+  }
+
+  .use-motion .logo-line-before i { left: initial; }
+  .use-motion .logo-line-after i { right: initial; }
+  </style>
+</noscript>
+
+<link rel="alternate" href="/atom.xml" title="我的博客" type="application/atom+xml">
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="container use-motion">
+    <div class="headband"></div>
+
+    <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏">
+      <span class="toggle-line toggle-line-first"></span>
+      <span class="toggle-line toggle-line-middle"></span>
+      <span class="toggle-line toggle-line-last"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <span class="logo-line-before"><i></i></span>
+      <h1 class="site-title">我的博客</h1>
+      <span class="logo-line-after"><i></i></span>
+    </a>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger">
+    </div>
+  </div>
+</div>
+
+
+
+
+<nav class="site-nav">
+  <ul id="menu" class="main-menu menu">
+        <li class="menu-item menu-item-home">
+
+    <a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a>
+
+  </li>
+        <li class="menu-item menu-item-archives">
+
+    <a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a>
+
+  </li>
+        <li class="menu-item menu-item-tags">
+
+    <a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>标签</a>
+
+  </li>
+        <li class="menu-item menu-item-categories">
+
+    <a href="/categories/" rel="section"><i class="fa fa-th fa-fw"></i>分类</a>
+
+  </li>
+  </ul>
+</nav>
+
+
+
+
+</div>
+    </header>
+
+    
+  <div class="back-to-top">
+    <i class="fa fa-arrow-up"></i>
+    <span>0%</span>
+  </div>
+  <div class="reading-progress-bar"></div>
+
+
+    <main class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          
+
+          <div class="content post posts-expand">
+            
+
+    
+  
+  
+  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://sowevo.com/2026-12-21-beijing-unicom-iptv/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="https://up.sowevo.com/avatar.jpeg">
+      <meta itemprop="name" content="Sowevo">
+      <meta itemprop="description" content="">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="我的博客">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          北京联通沃方宽看 IPTV，除了 udpxy 还可以用 msd_lite<a href="https://github.com/Sowevo/sowevo.github.io/tree/hexo/source/_posts/2026-12-21-beijing-unicom-iptv.md" class="post-edit-link" title="编辑" rel="noopener" target="_blank"><i class="fa fa-pencil-alt"></i></a>
+        </h1>
+
+        <div class="post-meta">
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-calendar"></i>
+              </span>
+              <span class="post-meta-item-text">发表于</span>
+              
+
+              <time title="创建时间：2026-12-21 18:08:00 / 修改时间：18:36:29" itemprop="dateCreated datePublished" datetime="2026-12-21T18:08:00+08:00">2026-12-21</time>
+            </span>
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-folder"></i>
+              </span>
+              <span class="post-meta-item-text">分类于</span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+                  <a href="/categories/%E6%8A%98%E8%85%BE/" itemprop="url" rel="index"><span itemprop="name">折腾</span></a>
+                </span>
+            </span>
+
+          
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+        <p>去年家里换了北京联通的沃方宽。<a href="https://github.com/Sowevo/my_script/blob/b146022a488e220a7e8a5f6b160c0c9c4770b9d8/m3u/IPTV_Unicom.m3u">之前用的 M3U 播放列表</a>还留着，可换完宽带，软路由上的 IPTV 怎么也没配好。我一直以为沃方宽不支持 IPTV，就没再折腾。</p>
+<p>这一放就是一年。</p>
+<p>今天突然想起来，干脆在软路由上抓个包，看看联通的组播到底能不能收到。结果刚发出请求，二十几毫秒后，CCTV-1 的数据就来了。</p>
+<span id="more"></span>
+
+<h2 id="先试试能不能收到组播"><a href="#先试试能不能收到组播" class="headerlink" title="先试试能不能收到组播"></a>先试试能不能收到组播</h2><p>家里是台 x86 软路由，跑的 iStoreOS 24.10.8。光猫出来一根网线接在 <code>eth0</code> 上，软路由拨号上网，拨完号还有个 <code>pppoe-wan</code>。</p>
+<p>我从 <a href="https://github.com/qwerttvv/Beijing-IPTV">Beijing-IPTV</a> 的北京联通组播列表里选了一个高清台和一个超高清台。</p>
+<table>
+<thead>
+<tr>
+<th>频道</th>
+<th>组播地址</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>CCTV-1 综合</td>
+<td><code>rtp://239.3.1.129:8008</code></td>
+</tr>
+<tr>
+<td>北京卫视</td>
+<td><code>rtp://239.3.1.118:8001</code></td>
+</tr>
+</tbody></table>
+<p>在软路由上临时加入组播，顺便用 tcpdump 看看包从哪儿回来。拿 CCTV-1 举例，抓包命令如下。</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">tcpdump <span class="attr">-ni</span> eth0 <span class="string">&#x27;igmp or (udp and dst 239.3.1.129 and port 8008)&#x27;</span></span><br></pre></td></tr></table></figure>
+
+<p>注意，光开着 tcpdump 在那儿等可不行，得有程序去申请加入这个组。后面装好 msd_lite，拿播放器打开对应的地址，也能触发这个动作。</p>
+<p>从发出 IGMP 请求到收到第一个视频包，前后也就二十几毫秒。又单独在 <code>eth0</code> 上试了一遍，两个台都有数据。</p>
+<p>所以我家这条线，<strong>上网走拨号出来的 pppoe-wan，收电视直接用下面那块物理网卡 eth0</strong>。</p>
+<p>北京联通的用户可以先拿上面这两个台试试。其他地区的组播地址和接入方式可能不一样，这篇就仅供参考了。</p>
+<h2 id="用-udpxy-或-msd-lite-把组播转成-HTTP"><a href="#用-udpxy-或-msd-lite-把组播转成-HTTP" class="headerlink" title="用 udpxy 或 msd_lite 把组播转成 HTTP"></a>用 udpxy 或 msd_lite 把组播转成 HTTP</h2><p>很多 OpenWrt 的 IPTV 教程用的都是 <a href="https://github.com/pcherenkov/udpxy">udpxy</a>。我这次用了 <a href="https://github.com/rozhuk-im/msd_lite">msd_lite</a>，Beijing-IPTV 的作者也推荐它。</p>
+<p>这俩都能把组播转成 HTTP，区别在于多台设备一起看时，软路由怎么处理这些请求。</p>
+<p>比如客厅的电视正在看北京卫视，我又在电脑上打开了同一个台。udpxy 每收到一个新的转发请求，就会启动一个独立进程。msd_lite 用的是<a href="https://github.com/rozhuk-im/msd_lite/blob/master/src/stream_sys.c">线程池</a>，电脑可以直接接着用电视正在看的那路组播流，软路由收一份，再分别发给电视和电脑。</p>
+<p>当然，家里就一两台设备看电视，估计也感受不到多大区别。这次只试了 msd_lite，没拿两者做并发测试。已经用上 udpxy 的话，接着用就行。</p>
+<p>拿 CCTV-1 举个例子，假设 udpxy 监听在 4022，msd_lite 监听在 23234，播放器里的地址就差个端口。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">udpxy     http://10.0.0.1:4022/rtp/239.3.1.129:8008</span><br><span class="line">msd_lite  http://10.0.0.1:23234/rtp/239.3.1.129:8008</span><br></pre></td></tr></table></figure>
+
+<p>这两个端口都可以自己定。两者转发时都不用转码，4K 能不能解得动就看播放设备了。</p>
+<h3 id="安装和配置-msd-lite"><a href="#安装和配置-msd-lite" class="headerlink" title="安装和配置 msd_lite"></a>安装和配置 msd_lite</h3><p>ImmortalWrt 提供了 msd_lite 的 <a href="https://github.com/immortalwrt/luci/tree/openwrt-24.10/applications/luci-app-msd_lite">LuCI 管理界面</a> 和中文包。</p>
+<p>我这台 iStoreOS 自带的源里没搜到，最后用的是 ImmortalWrt 24.10 的三个包，主程序选的 x86_64。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">msd_lite</span><br><span class="line">luci-app-msd_lite</span><br><span class="line">luci-i18n-msd_lite-zh-cn</span><br></pre></td></tr></table></figure>
+
+<p>装完在「服务」里就能看到 Multi Stream daemon Lite。我把默认的两个通配监听地址都删了，只留路由器的内网地址。接收接口直接在 UCI 里指定物理网卡，<code>network</code> 留空。最后的 <code>/etc/config/msd_lite</code> 长这样。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">config instance</span><br><span class="line">    option enabled &#x27;1&#x27;</span><br><span class="line">    list address &#x27;10.0.0.1:23234&#x27;</span><br><span class="line">    option interface &#x27;eth0&#x27;</span><br><span class="line">    option precache_size &#x27;512&#x27;</span><br></pre></td></tr></table></figure>
+
+<p>监听端口用的是 Beijing-IPTV 示例里的 <code>23234</code>。</p>
+<h3 id="抓包有数据，打开却是-503"><a href="#抓包有数据，打开却是-503" class="headerlink" title="抓包有数据，打开却是 503"></a>抓包有数据，打开却是 503</h3><p>服务起来了，电脑上试一下。</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">curl <span class="attr">-s</span> <span class="attr">--max-time</span> 6 <span class="attr">-o</span> /dev/null <span class="attr">-w</span> <span class="string">&#x27;%&#123;http_code&#125; %&#123;size_download&#125;\\n&#x27;</span> \</span><br><span class="line">  http://10.0.0.1:23234/rtp/239.3.1.129:8008</span><br></pre></td></tr></table></figure>
+
+<p>等了几秒钟，回了个 <code>503 0</code>。一个字节的视频都没拿到。</p>
+<p>这就有意思了。刚才抓到的包拿去解码，明明连画面都有了。趁着电脑再次请求这个频道，回软路由看了下。</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">cat</span> /proc/net/igmp</span><br><span class="line">netstat <span class="attr">-uln</span> | grep 8008</span><br><span class="line">nft list chain inet fw4 input</span><br></pre></td></tr></table></figure>
+
+<p>组加进去了，UDP 端口也在监听。再看防火墙，平常上网的 <code>pppoe-wan</code> 有对应的规则，电视包进来的 <code>eth0</code> 却没匹配上，最后走到了拒绝规则。</p>
+<p><strong>tcpdump 能在网卡上看到包，不代表这个包就能送到 msd_lite 手里。</strong></p>
+<p>之前一直想着软路由要把电视转给电脑看，容易往 FORWARD 上想。其实这里有两段连接。组播包先交给路由器本机上的 msd_lite，这一步走 INPUT。电脑访问的 HTTP 服务则是另一段连接。</p>
+<p>当时先临时放行了 CCTV-1 和北京卫视，再打开同一个地址，画面就出来了。</p>
+<h3 id="防火墙怎么放行"><a href="#防火墙怎么放行" class="headerlink" title="防火墙怎么放行"></a>防火墙怎么放行</h3><p>我这份北京联通的列表一共 135 个频道，组播地址全是 <code>239.3.1.x</code>。最开始我把每个台的 IP 和端口都写进了防火墙。后来一想，联通要是给某个台换个端口，我更新完 M3U 还得再改一次防火墙。</p>
+<p>最后折中了一下，<strong>只放行从 eth0 进来、目标地址在 239.3.1.0&#x2F;24 里的 UDP 包，端口不限</strong>。这样既不用放开整个组播地址段，也给上游加新频道留了点余地。</p>
+<p>我这台软路由用的是 fw4。想临时试一下，可以在软路由上执行这条命令。</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">nft <span class="string">&#x27;insert rule inet fw4 input iifname &quot;eth0&quot; ip daddr 239.3.1.0/24 meta l4proto udp counter accept&#x27;</span></span><br></pre></td></tr></table></figure>
+
+<ul>
+<li><code>insert rule inet fw4 input</code> 把规则插到 <code>input</code> 链最前面，让组播包在被拒绝之前先匹配这条规则。</li>
+<li><code>iifname &quot;eth0&quot;</code> 指定接收组播的网卡，按自己抓包的结果填。</li>
+<li><code>ip daddr 239.3.1.0/24</code> 匹配从 <code>239.3.1.0</code> 到 <code>239.3.1.255</code> 的目标地址。</li>
+<li><code>meta l4proto udp</code> 只匹配 UDP，不限制端口。</li>
+<li><code>counter accept</code> 统计匹配到的包数和字节数，然后放行。</li>
+</ul>
+<p>播放时再跑一次 <code>nft list chain inet fw4 input</code>，就能看到这条规则里的 <code>packets</code> 和 <code>bytes</code> 一直在涨。</p>
+<h4 id="重启后怎么让规则自动生效"><a href="#重启后怎么让规则自动生效" class="headerlink" title="重启后怎么让规则自动生效"></a>重启后怎么让规则自动生效</h4><p>前面用 <code>nft</code> 临时加的规则，重载防火墙或者重启软路由就没了。要让它开机自动生效，我改了两个文件。</p>
+<p>先把下面这一行保存到 <code>/etc/msd_lite/iptv-input.nft</code>。这里只写规则本身，前面的 <code>nft insert rule inet fw4 input</code> 就不用写了。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">iifname &quot;eth0&quot; ip daddr 239.3.1.0/24 meta l4proto udp counter accept comment &quot;msd_lite IPTV&quot;</span><br></pre></td></tr></table></figure>
+
+<p><strong>单把文件放在这里，fw4 不会自动去读它。</strong> 还得在 <code>/etc/config/firewall</code> 末尾加上这一段，原有的配置保留。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">config include &#x27;msd_iptv&#x27;</span><br><span class="line">    option type &#x27;nftables&#x27;</span><br><span class="line">    option path &#x27;/etc/msd_lite/iptv-input.nft&#x27;</span><br><span class="line">    option position &#x27;chain-pre&#x27;</span><br><span class="line">    option chain &#x27;input&#x27;</span><br></pre></td></tr></table></figure>
+
+<p>上面那行规则放在哪条链、放在什么位置，就由最后两项决定了。这样每次防火墙启动或重载时，fw4 都会把它加到 <code>input</code> 链的前面。</p>
+<p>改完可以在软路由上先检查配置，检查通过再重载防火墙。</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">fw4 check &amp;&amp; /etc/init.d/firewall reload</span><br></pre></td></tr></table></figure>
+
+<p>不用特意重启路由器，重载后查一下刚才加的规则就行。</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">nft list chain inet fw4 input | grep <span class="string">&#x27;msd_lite IPTV&#x27;</span></span><br></pre></td></tr></table></figure>
+
+<p>能查到这行，说明规则已经加载了。再打开一个频道，隔几秒查一次，看看 <code>packets</code> 和 <code>bytes</code> 有没有往上涨。</p>
+<p>以后只要新地址还是 <code>239.3.1.x</code>，更新一下 M3U 就行。万一哪天上游给新频道用了别的组播网段，列表更新了，新台却看不了，就得回来看看这条防火墙规则是不是也要改。目前这个范围应该够用了。</p>
+<h2 id="北京卫视还真是-4K"><a href="#北京卫视还真是-4K" class="headerlink" title="北京卫视还真是 4K"></a>北京卫视还真是 4K</h2><p>在电脑上从 HTTP 播放地址取了几秒钟的视频，用 ffprobe 看了下实际解出来的帧。</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">curl <span class="attr">-s</span> <span class="attr">--max-time</span> 6 http://10.0.0.1:23234/rtp/239.3.1.118:8001 |</span><br><span class="line">  ffprobe <span class="attr">-v</span> error <span class="attr">-f</span> mpegts <span class="attr">-select_streams</span> v:0 <span class="attr">-show_frames</span> \</span><br><span class="line">    <span class="attr">-show_entries</span> frame=width,height,color_transfer <span class="attr">-of</span> compact <span class="attr">-i</span> pipe:0 |</span><br><span class="line">  <span class="built_in">head</span> <span class="attr">-n</span> 1</span><br></pre></td></tr></table></figure>
+
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">frame|width=3840|height=2160|color_transfer=arib-std-b67</span><br></pre></td></tr></table></figure>
+
+<p>最后那个 <code>arib-std-b67</code> 就是 HLG。两个台的结果放一块儿看更直观。</p>
+<table>
+<thead>
+<tr>
+<th>频道</th>
+<th>分辨率</th>
+<th>视频</th>
+<th>音频</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>CCTV-1 综合</td>
+<td>1920 × 1080</td>
+<td>H.264</td>
+<td>MP2</td>
+</tr>
+<tr>
+<td>北京卫视</td>
+<td>3840 × 2160</td>
+<td>HEVC，HLG HDR</td>
+<td>AC-3</td>
+</tr>
+</tbody></table>
+<p>这里只短测了这两个台。最早直接抓 4K 的包时，tcpdump 还报过丢包，长时间看稳不稳以后再说。</p>
+<h2 id="顺手把旧脚本也改了"><a href="#顺手把旧脚本也改了" class="headerlink" title="顺手把旧脚本也改了"></a>顺手把旧脚本也改了</h2><p>两个台都能看了，这才轮到<a href="https://github.com/Sowevo/my_script/blob/b146022a488e220a7e8a5f6b160c0c9c4770b9d8/m3u/IPTV_Unicom.m3u">之前那份 M3U</a>。旧列表里的地址是 <code>10.0.0.1:4022</code>，这次 msd_lite 用的是 <code>23234</code>。</p>
+<p>新列表里的频道全部来自 <a href="https://github.com/qwerttvv/Beijing-IPTV">Beijing-IPTV</a> 的<a href="https://github.com/qwerttvv/Beijing-IPTV/blob/master/IPTV-Unicom-Multicast.m3u">北京联通组播列表</a>。我把原来的 <a href="https://github.com/Sowevo/my_script/blob/main/m3u/update.sh">update.sh</a> 改了一下，让它下载这份 M3U，跳过被注释掉的频道，再把每个播放地址开头的 <code>rtp://</code> 换成 <code>http://10.0.0.1:23234/rtp/</code>。频道顺序和节目单地址都保留了。</p>
+<p>以后要更新播放列表，在仓库根目录执行这条命令就行。</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">sh m3u/update.sh</span><br></pre></td></tr></table></figure>
+
+<p>这次生成的 <a href="https://github.com/Sowevo/my_script/blob/main/m3u/IPTV_Unicom.m3u">IPTV_Unicom.m3u</a> 一共 135 个频道。</p>
+<p>要用这份脚本的话，记得把里面的 <code>10.0.0.1:23234</code> 换成自家路由器的地址和监听端口。</p>
+
+    </div>
+
+    
+    
+    
+        
+
+  <div class="followme">
+    <p>欢迎关注我的其它发布渠道</p>
+
+    <div class="social-list">
+
+        <div class="social-item">
+          <a target="_blank" class="social-link" href="/atom.xml">
+            <span class="icon">
+              <i class="fa fa-rss"></i>
+            </span>
+
+            <span class="label">RSS</span>
+          </a>
+        </div>
+    </div>
+  </div>
+
+
+      <footer class="post-footer">
+          <div class="post-tags">
+              <a href="/tags/%E7%BD%91%E7%BB%9C/" rel="tag"># 网络</a>
+              <a href="/tags/IPTV/" rel="tag"># IPTV</a>
+              <a href="/tags/msd-lite/" rel="tag"># msd_lite</a>
+              <a href="/tags/OpenWrt/" rel="tag"># OpenWrt</a>
+              <a href="/tags/udpxy/" rel="tag"># udpxy</a>
+          </div>
+
+        
+
+
+        
+    <div class="post-nav">
+      <div class="post-nav-item">
+    <a href="/%E4%B8%93%E7%BA%BF%E6%9C%BA%E5%9C%BA%E6%9E%B6%E6%9E%84%E4%B8%8E%E9%98%B2%E5%90%8C%E6%BA%90%E5%9B%A2%E7%81%AD%E6%8E%92%E6%9F%A5%E8%AE%B0%E5%BD%95/" rel="prev" title="专线机场架构与防“同源团灭”排查记录">
+      <i class="fa fa-chevron-left"></i> 专线机场架构与防“同源团灭”排查记录
+    </a></div>
+      <div class="post-nav-item">
+    <a href="/2026-12-24-msd-prewarm/" rel="next" title="北京联通 IPTV 换台慢，用 msd_lite 邻频预热提速">
+      北京联通 IPTV 换台慢，用 msd_lite 邻频预热提速 <i class="fa fa-chevron-right"></i>
+    </a></div>
+    </div>
+      </footer>
+    
+  </article>
+  
+  
+  
+
+
+
+          </div>
+          
+
+<script>
+  window.addEventListener('tabs:register', () => {
+    let { activeClass } = CONFIG.comments;
+    if (CONFIG.comments.storage) {
+      activeClass = localStorage.getItem('comments_active') || activeClass;
+    }
+    if (activeClass) {
+      let activeTab = document.querySelector(`a[href="#comment-${activeClass}"]`);
+      if (activeTab) {
+        activeTab.click();
+      }
+    }
+  });
+  if (CONFIG.comments.storage) {
+    window.addEventListener('tabs:click', event => {
+      if (!event.target.matches('.tabs-comment .tab-content .tab-pane')) return;
+      let commentClass = event.target.classList[1];
+      localStorage.setItem('comments_active', commentClass);
+    });
+  }
+</script>
+
+        </div>
+          
+  
+  <div class="toggle sidebar-toggle">
+    <span class="toggle-line toggle-line-first"></span>
+    <span class="toggle-line toggle-line-middle"></span>
+    <span class="toggle-line toggle-line-last"></span>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sidebar-inner">
+
+      <ul class="sidebar-nav motion-element">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <!--noindex-->
+      <div class="post-toc-wrap sidebar-panel">
+          <div class="post-toc motion-element"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%85%88%E8%AF%95%E8%AF%95%E8%83%BD%E4%B8%8D%E8%83%BD%E6%94%B6%E5%88%B0%E7%BB%84%E6%92%AD"><span class="nav-number">1.</span> <span class="nav-text">先试试能不能收到组播</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%94%A8-udpxy-%E6%88%96-msd-lite-%E6%8A%8A%E7%BB%84%E6%92%AD%E8%BD%AC%E6%88%90-HTTP"><span class="nav-number">2.</span> <span class="nav-text">用 udpxy 或 msd_lite 把组播转成 HTTP</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%AE%89%E8%A3%85%E5%92%8C%E9%85%8D%E7%BD%AE-msd-lite"><span class="nav-number">2.1.</span> <span class="nav-text">安装和配置 msd_lite</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%8A%93%E5%8C%85%E6%9C%89%E6%95%B0%E6%8D%AE%EF%BC%8C%E6%89%93%E5%BC%80%E5%8D%B4%E6%98%AF-503"><span class="nav-number">2.2.</span> <span class="nav-text">抓包有数据，打开却是 503</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E9%98%B2%E7%81%AB%E5%A2%99%E6%80%8E%E4%B9%88%E6%94%BE%E8%A1%8C"><span class="nav-number">2.3.</span> <span class="nav-text">防火墙怎么放行</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#%E9%87%8D%E5%90%AF%E5%90%8E%E6%80%8E%E4%B9%88%E8%AE%A9%E8%A7%84%E5%88%99%E8%87%AA%E5%8A%A8%E7%94%9F%E6%95%88"><span class="nav-number">2.3.1.</span> <span class="nav-text">重启后怎么让规则自动生效</span></a></li></ol></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%8C%97%E4%BA%AC%E5%8D%AB%E8%A7%86%E8%BF%98%E7%9C%9F%E6%98%AF-4K"><span class="nav-number">3.</span> <span class="nav-text">北京卫视还真是 4K</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E9%A1%BA%E6%89%8B%E6%8A%8A%E6%97%A7%E8%84%9A%E6%9C%AC%E4%B9%9F%E6%94%B9%E4%BA%86"><span class="nav-number">4.</span> <span class="nav-text">顺手把旧脚本也改了</span></a></li></ol></div>
+      </div>
+      <!--/noindex-->
+
+      <div class="site-overview-wrap sidebar-panel">
+        <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="Sowevo"
+      src="https://up.sowevo.com/avatar.jpeg">
+  <p class="site-author-name" itemprop="name">Sowevo</p>
+  <div class="site-description" itemprop="description"></div>
+</div>
+<div class="site-state-wrap motion-element">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+          <a href="/archives/">
+        
+          <span class="site-state-item-count">33</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+            <a href="/categories/">
+          
+        <span class="site-state-item-count">3</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+            <a href="/tags/">
+          
+        <span class="site-state-item-count">25</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="links-of-author motion-element">
+      <span class="links-of-author-item">
+        <a href="https://github.com/Sowevo" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;Sowevo" rel="noopener" target="_blank"><i class="fab fa-github fa-fw"></i>GitHub</a>
+      </span>
+  </div>
+
+
+
+      </div>
+
+    </div>
+  </aside>
+  <div id="sidebar-dimmer"></div>
+
+
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        
+
+        
+  <div class="beian"><a href="https://beian.miit.gov.cn/" rel="noopener" target="_blank">不用备案了 </a>
+  </div>
+
+<div class="copyright">
+  
+  &copy; 2017 – 
+  <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-heart"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">Sowevo</span>
+</div>
+  <div class="powered-by">由 <a href="https://hexo.io/" class="theme-link" rel="noopener" target="_blank">Hexo</a> & <a href="https://mist.theme-next.org/" class="theme-link" rel="noopener" target="_blank">NexT.Mist</a> 强力驱动
+  </div>
+
+        
+
+
+
+
+
+
+
+
+      </div>
+    </footer>
+  </div>
+
+  
+  <script src="//cdn.jsdelivr.net/npm/animejs@3.1.0/lib/anime.min.js"></script>
+  <script src="//cdn.jsdelivr.net/npm/lozad@1/dist/lozad.min.js"></script>
+  <script src="//cdn.jsdelivr.net/npm/pangu@4/dist/browser/pangu.min.js"></script>
+  <script src="//cdn.jsdelivr.net/npm/velocity-animate@1/velocity.min.js"></script>
+  <script src="//cdn.jsdelivr.net/npm/velocity-animate@1/velocity.ui.min.js"></script>
+
+<script src="/js/utils.js"></script>
+
+<script src="/js/motion.js"></script>
+
+
+<script src="/js/schemes/muse.js"></script>
+
+
+<script src="/js/next-boot.js"></script>
+
+
+
+
+  
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script>
+if (document.querySelectorAll('pre.mermaid').length) {
+  NexT.utils.getScript('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js', () => {
+    mermaid.initialize({
+      theme    : 'default',
+      logLevel : 3,
+      flowchart: { curve     : 'linear' },
+      gantt    : { axisFormat: '%m/%d/%Y' },
+      sequence : { actorMargin: 50 }
+    });
+  }, window.mermaid);
+}
+</script>
+
+
+  
+
+  
+
+<!-- hexo injector body_end start --><style>#nl-hud-frame,#nl-badge-frame{display:none!important;}</style><div id="nl-hud-frame" hidden></div><script>
+document.addEventListener('DOMContentLoaded', function () {
+  var pres = document.querySelectorAll('pre.mermaid');
+  if (!pres.length) return;
+  var timer = setInterval(function () {
+    if (window.mermaid && typeof window.mermaid.run === 'function') {
+      clearInterval(timer);
+      if (!document.querySelector('pre.mermaid svg')) {
+        window.mermaid.run({ querySelector: 'pre.mermaid' });
+      }
+    }
+  }, 100);
+  setTimeout(function () { clearInterval(timer); }, 10000);
+});
+</script><!-- hexo injector body_end end --></body>
+</html>
