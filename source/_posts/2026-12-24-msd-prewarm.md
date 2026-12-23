@@ -42,7 +42,7 @@ BRTV-4K | 7 keyframes in ~6s | GOP=[0.98, 0.98, 0.36, 0.62, 0.98, 0.98]
 
 北京联通的组播源非常规整，**固定 1.0 秒才发一个关键帧**。纯组播冷切时，你大概率正好插在两个关键帧中间，播放器什么也干不了，平均得白等 0.5 秒（最坏 1.0 秒）才能解码出第一帧。再加上播放器自身的格式探测和硬解管线初始化，1~2 秒几乎就是纯组播方案的物理上限。
 
-顺便查了一圈运营商机顶盒常用的 FCC（Fast Channel Change，快速换台）。上海、浙江电信机顶盒切台瞬间能向 FCC 服务器单播要一帧突发关键帧，做到 0.2 秒秒切；但翻了 [Beijing-IPTV](https://github.com/qwerttvv/Beijing-IPTV) 和 [rtp2httpd](https://github.com/stackia/rtp2httpd) 的抓包讨论，**北京联通平台压根没开 FCC**，这条路走不通。
+顺便查了一圈运营商机顶盒常用的 FCC（Fast Channel Change，快速换台）。上海、浙江电信机顶盒切台瞬间能向 FCC 服务器单播要一帧突发关键帧，做到 0.2 秒秒切；但翻了 [BeiJing-Unicom-IPTV-List #18](https://github.com/islercn/BeiJing-Unicom-IPTV-List/issues/18) 的机顶盒抓包实测和 [rtp2httpd #5](https://github.com/stackia/rtp2httpd/issues/5) 的各地区 FCC 收集贴，**北京联通平台压根没开 FCC**，这条路走不通。
 
 ## 换个思路：用 msd_lite 模拟“本地 FCC”
 
