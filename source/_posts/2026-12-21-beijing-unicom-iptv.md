@@ -10,7 +10,6 @@ tags:
   - OpenWrt
 categories:
   - 折腾
-description: 北京联通沃方宽实测，用 iStoreOS 和 msd_lite 在局域网里看电视，顺手排查了一次抓包有数据、播放器却报 503 的问题。
 ---
 
 去年家里换了北京联通的沃方宽。[之前用的 M3U 播放列表](https://github.com/Sowevo/my_script/blob/b146022a488e220a7e8a5f6b160c0c9c4770b9d8/m3u/IPTV_Unicom.m3u)还留着，可换完宽带，软路由上的 IPTV 怎么也没配好。我一直以为沃方宽不支持 IPTV，就没再折腾。
